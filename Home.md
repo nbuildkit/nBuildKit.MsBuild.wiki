@@ -4,9 +4,9 @@ nBuildKit is a collection of tools and scripts that provide an easy way to set-u
 * How does it achieve this
 
 ## Available scripts
-nBuildKit currently only has build scripts that use MsBuild as the script 'language'. Build scripts for other languages may be added at a later stage.
+nBuildKit currently only has build scripts that use [[MsBuild|MsBuild]] as the script 'language'. Build scripts for other languages may be added at a later stage.
 
-* Installation
-* Examples on how to set up
-* How to build
-* How to contribute
+The following pages provide the information necessary to build a local copy of the library and to contribute to the library.
+
+* [[How to build|Building]]
+* [[How to contribute|Contributing]]
