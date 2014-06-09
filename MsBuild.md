@@ -45,6 +45,7 @@ Futher the `nBuildKit.MsBuild` package makes the following assumptions:
  * Moma
  * FxCop
  * Sandcastle for documentation
+* All binaries are dropped in a specific directory (`workspace/build/bin`) at the end of the compilation process.
 
 
 Expected directory layout. Note that this can be changed but needs to be done via settings.props file
@@ -66,6 +67,12 @@ Expected directory layout. Note that this can be changed but needs to be done vi
         |- settings.props
 
 The location of each of the directories (other than `workspace` of course) can be specified in the `settings.props` file.
+
+
+#### Currently not supported
+
+* Build processes that require more than 1 version number for the binaries, e.g. a project which has two or more artifacts which have distinct version numbers
+* Build processes that drop the binaries for each project in their own folders, e.g. the standard way visual studio handles multi-project solutions
 
 
 ### Installation
