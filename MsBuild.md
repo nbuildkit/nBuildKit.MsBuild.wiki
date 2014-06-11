@@ -83,6 +83,11 @@ The location of each of the directories (other than `workspace` of course) can b
 
 During the build process the `build.msbuild` script will first restore any project level NuGet packages, i.e. NuGet packages that are in the `packages.config` file that exists at the root of the workspace. Once that is done the `build.msbuild` file will call the build scripts provided by `nBuildKit.MsBuild`.
 
+### Configuration
+
+* settings.props
+* environment variables
+
 
 ### Samples
 
