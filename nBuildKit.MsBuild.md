@@ -58,16 +58,66 @@ Note that all these locations, other than the location of the `settings.props` f
 
 
 ## Available build steps
+The build part of `nBuildKit.MsBuild` executes the following build scripts
 
-* Build preparation
- * Workspace cleaning
- * Restore NuGet packages
- * Gather version numbers
- * Gather release notes
+* __Build / workspace preparation__
+ * __Workspace cleaning__ - Removes the `build` directory and all the files generated during the build.
+ * __Restore NuGet packages__ - Restores the NuGet packages for all of the build.
+ * __Gather version numbers__ - Gathers the version number information for the build.
+ * __Gather release notes__ - Gathers the release notes for the build.
+* __Analysis of source code__
+ * __CCM__ - Analyzes the source code with [CCM](http://www.blunck.se/ccm.html).
+ * __SourceMonitor__ - Analyzes the source code with [SourceMonitor](http://www.campwoodsw.com/sourcemonitor.html).
+* __Compilation__ - Invokes MsBuild on the Visual Studio solution.
+* __Analysis of binaries__
+ * __MoMA__ - Analyzes the binaries with the [Mono Migration Analyzer](http://www.mono-project.com/MoMA).
+ * __FxCop__ - Analyzes the binaries with FxCop.
+* __API documentation__ - Builds the API documentation with [Sandcastle](http://sandcastle.codeplex.com/) and [Sandcastle helpfile builder](http://shfb.codeplex.com/). 
+* __Packing__
+ * __NuGet__ - Creates the [NuGet](http://nuget.org/) packages.
+ * __ZIP archives__ - Creates one or more ZIP archives.
+
+## Available deploy steps
+
+* Tag current revision with the version number
+ * GIT
+ * TFS
+* Push artifacts to local / remote directory
+* Push NuGet packages to NuGet feed
+* Push NuGet symbol packages to local symbol server (copy to directory) (nAnicitus approach)
+* Create release on GitHub (based on earlier tag) and push artifacts to release
 
 ## Custom build steps
 
+All sections allow custom build steps to be executed before and after the section. Custom build step must be a MsBuild script.
+
 ## Versions
+
+* Build scripts require a version. Using the [semantic version]() at all times. Normally provide `major.minor.patch`. Note that binaries are versioned according to the way they are set up. The build scripts do not change that. 
+* Version can be gotten from a custom MsBuild script that defines the major, minor, patch and build numbers, e.g.
+
+    <?xml version="1.0" encoding="utf-8"?>
+    <Project ToolsVersion="3.5"
+             DefaultTargets="Build"
+             xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+        <!-- Define the values for the version number -->
+        <PropertyGroup>
+            <!-- Get the build number from Jenkins -->
+            <BuildNumber>$(BUILD_NUMBER)</BuildNumber>
+            
+            <!-- If the build number doesn't exist then just set it to zero so that it has some kind of value -->
+            <BuildNumber Condition=" '$(BuildNumber)' == '' ">0</BuildNumber>
+            
+            <!-- The version numbers -->
+            <VersionMajor>1</VersionMajor>
+            <VersionMinor>2</VersionMinor>
+            <VersionPatch>3</VersionPatch>
+            <VersionBuild>$(BuildNumber)</VersionBuild>
+        </PropertyGroup>
+    </Project>
+
+* Version can be gotten via [GitHubFlowVersion]() which gets the semantic version information based on the state of the GIT repository.
+
 
 ## Requirements
 
@@ -87,9 +137,6 @@ Further the `nBuildKit.MsBuild` package makes the following assumptions:
  * FxCop
  * Sandcastle for documentation
 * All binaries are dropped in a specific directory (`workspace/build/bin`) at the end of the compilation process.
-
-
-
 
 
 #### Currently not supported
