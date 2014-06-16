@@ -1,0 +1,126 @@
+nBuildKit.MsBuild can be used by importing the NuGet package in the global `packages.config`, adding a `settings.props` and a `build.msbuild`. Update the settings file and you should be able to build your solution and get a complete build out of it.
+
+
+## Workspace layout
+
+The `nBuildKit.MsBuild` package makes the following assumptions about the layout of the build environment:
+
+* There is a `packages.config` file in the same directory as the `build.msbuild` or `deploy.msbuild` main build scripts. The `packages.config` file is used to find the installed version of nBuildKit.
+* There is either a `packages` directory, which contains the installed NuGet packages for the project, or a `nuget.config` file in the same directory as the `build.msbuild` or `deploy.msbuild` main build scripts. If the `packages` directory is found then it will be assumed that the installed version of nBuildKit will be in that directory, otherwise the `nuget.config` file will be searched for a `repositorypath` which will be used to determine the location of the packages directory.
+
+In other words `nBuildKit.MsBuild` expects at least either one of the following directory (`[D]`) and file structures:
+
+    [D] workspace
+        |
+        |- build.msbuild
+        |- nuget.config
+        |- packages.config
+        |- settings.props
+        
+where the `nuget.config` file points to a `repositorypath`, or the following situation 
+
+    [D] workspace
+        |
+        |- [D] packages
+        |- packages.config
+        |- settings.props
+
+By default nBuildKit.MsBuild expects that the workspace is layed out as follows:
+
+    [D] workspace
+        |
+        |- [D] build
+        |      |
+        |      |- [D] bin
+        |      |- [D] deploy
+        |      |- [D] logs
+        |      |- [D] temp
+        |- [D] packages 
+        |- [D] src
+        |- [D] templates
+        |- build.msbuild
+        |- deploy.msbuild
+        |- packages.config
+        |- settings.props
+
+Where:
+
+* __build__ - The directory that will contain all files generated during the build process, including binaries, artifacts, log files etc. etc.
+ * __bin__ - The directory that will contain the binary files generated during the build process.
+ * __deploy__ - The directory that will contain the artifacts (e.g. NuGet packages, ZIP archives etc.) generated during the build process.
+ * __logs__ - The directory that will contain all the log files that were generated during the build process including the reports from the unit tests and the static analysis.
+ * __temp__ - The directory that will contain all the temporary files that were generated during the build process.
+* __packages__ - The directory that contains the NuGet packages for the build process. This directory may also contain the NuGet packages for the Visual Studio solution but that is not required.
+* __src__ - The directory that contains the source files and Visual Studio solution and projects.
+* __templates__ - The directory that contains the template files which are used as a basis for files like the `AssemblyInfo` file and the project files for the generation of the API documentation etc.
+
+Note that all these locations, other than the location of the `settings.props` file, which has to be in the 'root' of the workspace, may be changed by specifying where they are located in the `settings.props` file.
+
+
+## Available build steps
+
+* Build preparation
+ * Workspace cleaning
+ * Restore NuGet packages
+ * Gather version numbers
+ * Gather release notes
+
+## Custom build steps
+
+## Versions
+
+## Requirements
+
+Further the `nBuildKit.MsBuild` package makes the following assumptions: 
+
+* There is an installation of the command line version of NuGet available for use during the build process. This may be either be found via the PATH environment variable or may be found via the path value provided in the `settings.props` file.
+* Certain tasks cannot be skipped
+ * Workspace preparation - Cleans out the `build` directory
+ * Gather version information - Collects information about the current version and stores it in a temporary file to be used by the rest of the build. Current options are to use a MsBuild version file or to use the GitHubFlowVersion application.
+* Certain tasks require certain applications / packages to be available. These are:
+ * Release notes are gathered via [GitReleaseNotes]()
+ * Version numbers are either gathered via a `version.xml` msbuild file, or via [GitHubFlowVersion]()
+ * CCM
+ * SourceMonitor
+ * Binaries --> should be able to build with MsBuild, hence all tasks need to be available
+ * Moma
+ * FxCop
+ * Sandcastle for documentation
+* All binaries are dropped in a specific directory (`workspace/build/bin`) at the end of the compilation process.
+
+
+
+
+
+#### Currently not supported
+
+* Build processes that require more than 1 version number for the binaries, e.g. a project which has two or more artifacts which have distinct version numbers
+* Build processes that drop the binaries for each project in their own folders, e.g. the standard way visual studio handles multi-project solutions
+
+
+### Installation
+* Import the NuGet package as part of the project. Note that it does not need to be imported by a .NET project file as it does not add anything to the projects. Having a packages.config file at the root directory of the repository with the import line for nBuildKit.MsBuild package will work fine.
+* From the releases page download the latest nbuildkit.msbuild.samples.zip archive and extract the `settings.props`, `build.msbuild` and `deploy.msbuild` from the ZIP archive and place them in the root directory of the repository.
+* Update the `settings.props` file so that it matches your repository and environment. Some examples of updating this file can be found below.
+* Start the build by calling `MsBuild` on the `build.msbuild` file. 
+
+During the build process the `build.msbuild` script will first restore any project level NuGet packages, i.e. NuGet packages that are in the `packages.config` file that exists at the root of the workspace. Once that is done the `build.msbuild` file will call the build scripts provided by `nBuildKit.MsBuild`.
+
+### Configuration
+
+* settings.props
+* environment variables
+
+
+### Samples
+
+* Adding to the project
+* Setting up settings.props for easy case
+* Changing directory structure via settings.props
+* Adding additional build scripts to be executed
+
+
+### Example projects
+The following projects use `nBuildKit.MsBuild`
+
+* [nBuildKit](https://github.com/pvandervelde/nBuildKit)
