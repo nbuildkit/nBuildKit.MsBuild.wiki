@@ -1,18 +1,18 @@
-nBuildKit.MsBuild can be used by importing the NuGet package in the global `packages.config`, adding a `settings.props` and a `build.msbuild`. Update the settings file and you should be able to build your solution and get a complete build out of it.
+nBuildKit.MsBuild can be used by importing the NuGet package in the global `packages.config`, adding a `settings.props` and a `nbuildkit.msbuild`. Update the settings file and you should be able to build your solution and get a complete build out of it.
 
 
 ## Workspace layout
 
 The `nBuildKit.MsBuild` package makes the following assumptions about the layout of the build environment:
 
-* There is a `packages.config` file in the same directory as the `build.msbuild` or `deploy.msbuild` main build scripts. The `packages.config` file is used to find the installed version of nBuildKit.
-* There is either a `packages` directory, which contains the installed NuGet packages for the project, or a `nuget.config` file in the same directory as the `build.msbuild` or `deploy.msbuild` main build scripts. If the `packages` directory is found then it will be assumed that the installed version of nBuildKit will be in that directory, otherwise the `nuget.config` file will be searched for a `repositorypath` which will be used to determine the location of the packages directory.
+* There is a `packages.config` file in the same directory as the `nbuildkit.msbuild` main build script. The `packages.config` file is used to find the installed version of nBuildKit.
+* There is either a `packages` directory, which contains the installed NuGet packages for the project, or a `nuget.config` file in the same directory as the `nsbuildkit.msbuild`  main build script. If the `packages` directory is found then it will be assumed that the installed version of nBuildKit will be in that directory, otherwise the `nuget.config` file will be searched for a `repositorypath` which will be used to determine the location of the packages directory.
 
-In other words `nBuildKit.MsBuild` expects at least either one of the following directory (`[D]`) and file structures:
+In other words `nBuildKit` expects at least either one of the following directory (`[D]`) and file structures:
 
     [D] workspace
         |
-        |- build.msbuild
+        |- nbuildkit.msbuild
         |- nuget.config
         |- packages.config
         |- settings.props
@@ -25,7 +25,7 @@ where the `nuget.config` file points to a `repositorypath`, or the following sit
         |- packages.config
         |- settings.props
 
-By default nBuildKit.MsBuild expects that the workspace is layed out as follows:
+By default nBuildKit expects that the workspace is layed out as follows:
 
     [D] workspace
         |
@@ -38,8 +38,7 @@ By default nBuildKit.MsBuild expects that the workspace is layed out as follows:
         |- [D] packages 
         |- [D] src
         |- [D] templates
-        |- build.msbuild
-        |- deploy.msbuild
+        |- nbuildkit.msbuild
         |- packages.config
         |- settings.props
 
@@ -52,19 +51,21 @@ Where:
  * __temp__ - The directory that will contain all the temporary files that were generated during the build process.
 * __packages__ - The directory that contains the NuGet packages for the build process. This directory may also contain the NuGet packages for the Visual Studio solution but that is not required.
 * __src__ - The directory that contains the source files and Visual Studio solution and projects.
-* __templates__ - The directory that contains the template files which are used as a basis for files like the `AssemblyInfo` file and the project files for the generation of the API documentation etc.
+* __templates__ - The directory that contains the template files which are used as a basis for generated files.
 
 Note that all these locations, other than the location of the `settings.props` file, which has to be in the 'root' of the workspace, may be changed by specifying where they are located in the `settings.props` file.
 
 
 ## Available build steps
-The build part of `nBuildKit.MsBuild` executes the following build scripts
+The build part of `nBuildKit` can execute the following steps:
 
 * __Build / workspace preparation__
  * __Workspace cleaning__ - Removes the `build` directory and all the files generated during the build.
  * __Restore NuGet packages__ - Restores the NuGet packages for all of the build.
  * __Gather version numbers__ - Gathers the version number information for the build.
  * __Gather release notes__ - Gathers the release notes for the build.
+ * __Gather VCS information__ - Gathers information about the current branch. Currently only supported for GIT.
+ * __Generate files__ - Generate one or more files based on a set of templates.
 * __Analysis of source code__
  * __CCM__ - Analyzes the source code with [CCM](http://www.blunck.se/ccm.html).
  * __SourceMonitor__ - Analyzes the source code with [SourceMonitor](http://www.campwoodsw.com/sourcemonitor.html).
@@ -77,7 +78,19 @@ The build part of `nBuildKit.MsBuild` executes the following build scripts
  * __NuGet__ - Creates the [NuGet](http://nuget.org/) packages.
  * __ZIP archives__ - Creates one or more ZIP archives.
 
+## Available test steps
+The test part of `nBuildKit` can execute the following steps:
+
+* __Build / workspace preparation__
+ * __Workspace cleaning__ - Removes the `build` directory and all the files generated during the build.
+ * __Restore NuGet packages__ - Restores the NuGet packages for all of the build.
+ * __Gather version numbers__ - Gathers the version number information for the build.
+ * __Gather release notes__ - Gathers the release notes for the build.
+ * __Gather VCS information__ - Gathers information about the current branch. Currently only supported for GIT.
+ * __Generate files__ - Generate one or more files based on a set of templates.
+
 ## Available deploy steps
+The deploy part of `nBuildKit` can execute the following steps:
 
 * Tag current revision with the version number
  * GIT
@@ -89,53 +102,120 @@ The build part of `nBuildKit.MsBuild` executes the following build scripts
 
 ## Custom build steps
 
-All sections allow custom build steps to be executed before and after the section. Custom build step must be a MsBuild script.
+All sections allow custom build steps to be executed before and after the section. Custom build step must be a MsBuild script. Custom build steps can be inserted in the sequence by adding them in the desired location in the `BuildStepsToExecute`, `TestStepsToExecute` or `DeployStepsToExecute` item groups.
 
 ## Versions
 
-* Build scripts require a version. Using the [semantic version]() at all times. Normally provide `major.minor.patch`. Note that binaries are versioned according to the way they are set up. The build scripts do not change that. 
+* Build scripts require a version. Using the [semantic version](semver.org) at all times. Normally provide `major.minor.patch`. Note that binaries are versioned according to the way they are set up. The build scripts do not change that. 
 * Version can be gotten from a custom MsBuild script that defines the major, minor, patch and build numbers, e.g.
 
-    <?xml version="1.0" encoding="utf-8"?>
-    <Project ToolsVersion="3.5"
-             DefaultTargets="Build"
-             xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-        <!-- Define the values for the version number -->
-        <PropertyGroup>
-            <!-- Get the build number from Jenkins -->
-            <BuildNumber>$(BUILD_NUMBER)</BuildNumber>
-            
-            <!-- If the build number doesn't exist then just set it to zero so that it has some kind of value -->
-            <BuildNumber Condition=" '$(BuildNumber)' == '' ">0</BuildNumber>
-            
-            <!-- The version numbers -->
-            <VersionMajor>1</VersionMajor>
-            <VersionMinor>2</VersionMinor>
-            <VersionPatch>3</VersionPatch>
-            <VersionBuild>$(BuildNumber)</VersionBuild>
-        </PropertyGroup>
-    </Project>
+        <Project xmlns='http://schemas.microsoft.com/developer/msbuild/2003'
+                 ToolsVersion="4.0">
+            <UsingTask TaskName="CalculateCustomVersion"
+                       TaskFactory="CodeTaskFactory"
+                       AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.v4.0.dll">
+                <ParameterGroup>
+                    <VersionMajor ParameterType="System.String" Output="true" />
+                    <VersionMinor ParameterType="System.String" Output="true" />
+                    <VersionPatch ParameterType="System.String" Output="true" />
+                    <VersionBuild ParameterType="System.String" Output="true" />
+                    <VersionPreRelease ParameterType="System.String" Output="true" />
+                    <VersionSemantic ParameterType="System.String" Output="true" />
+                    <VersionSemanticFull ParameterType="System.String" Output="true" />
+                    <VersionSemanticNuGet ParameterType="System.String" Output="true" />
+                </ParameterGroup>
+                <Task>
+                    <Code Type="Method" Language="cs">
+                        <![CDATA[
+                            public override bool Execute()
+                            {
+                                try
+                                {
+                                    VersionMajor = "4";
+                                    VersionMinor = "3";
+                                    VersionPatch = "2";
+                                    VersionBuild = "1";
+                                    VersionPreRelease = "MyPreRelease";
+                                    VersionSemantic = string.Format(
+                                        "{0}.{1}.{2}",
+                                        VersionMajor,
+                                        VersionMinor,
+                                        VersionPatch);
+                                    VersionSemanticFull = string.Format(
+                                        "{0}.{1}.{2}-{3}+{4}",
+                                        VersionMajor,
+                                        VersionMinor,
+                                        VersionPatch,
+                                        VersionPreRelease,
+                                        VersionBuild);
+                                    VersionSemanticNuGet = string.Format(
+                                        "{0}.{1}.{2}-{3}{4}",
+                                        VersionMajor,
+                                        VersionMinor,
+                                        VersionPatch,
+                                        VersionPreRelease,
+                                        VersionBuild);
+                                }
+                                catch(Exception e)
+                                {
+                                    Log.LogError(e.ToString());
+                                }
 
-* Version can be gotten via [GitHubFlowVersion]() which gets the semantic version information based on the state of the GIT repository.
+                                // Log.HasLoggedErrors is true if the task logged any errors -- even if they were logged
+                                // from a task's constructor or property setter. As long as this task is written to always log an error
+                                // when it fails, we can reliably return HasLoggedErrors.
+                                return !Log.HasLoggedErrors;
+                            }
+                        ]]>
+                    </Code>
+                </Task>
+            </UsingTask>
+        </Project>
+
+* Getting the version from a XML file.
+
+        <?xml version="1.0" encoding="utf-8"?>
+        <Project ToolsVersion="3.5"
+                 DefaultTargets="Build"
+                 xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+            <!-- Define the values for the version number -->
+            <PropertyGroup>
+                <!-- Get the build number from a CI server (e.g. Jenkins) -->
+                <BuildNumber>$(BUILD_NUMBER)</BuildNumber>
+                
+                <!-- If the build number doesn't exist then just set it to zero so that it has some kind of value -->
+                <BuildNumber Condition=" '$(BuildNumber)' == '' ">0</BuildNumber>
+                
+                <!-- The version numbers -->
+                <VersionMajor>1</VersionMajor>
+                <VersionMinor>2</VersionMinor>
+                <VersionPatch>3</VersionPatch>
+                <VersionBuild>$(BuildNumber)</VersionBuild>
+                <VersionPreRelease></VersionPreRelease>
+            </PropertyGroup>
+        </Project>
+
+* Using the [GitVersion](https://github.com/ParticularLabs/GitVersion) application to get the version.
+* Using the [GitHubFlowVersion](https://github.com/JakeGinnivan/GitHubFlowVersion) application to get the version.
 
 
 ## Requirements
 
-Further the `nBuildKit.MsBuild` package makes the following assumptions: 
+Further the `nBuildKit` package makes the following assumptions: 
 
 * There is an installation of the command line version of NuGet available for use during the build process. This may be either be found via the PATH environment variable or may be found via the path value provided in the `settings.props` file.
 * Certain tasks cannot be skipped
  * Workspace preparation - Cleans out the `build` directory
  * Gather version information - Collects information about the current version and stores it in a temporary file to be used by the rest of the build. Current options are to use a MsBuild version file or to use the GitHubFlowVersion application.
 * Certain tasks require certain applications / packages to be available. These are:
- * Release notes are gathered via [GitReleaseNotes]()
- * Version numbers are either gathered via a `version.xml` msbuild file, or via [GitHubFlowVersion]()
- * CCM
- * SourceMonitor
+ * Release notes are gathered via [GitReleaseNotes](https://github.com/GitTools/GitReleaseNotes)
+ * Version numbers are either gathered via a `version.xml` msbuild file, via [GitVersion](https://github.com/ParticularLabs/GitVersion), or via [GitHubFlowVersion](https://github.com/JakeGinnivan/GitHubFlowVersion)
+ * [CCM](http://www.blunck.se/ccm.html)
+ * [SourceMonitor](http://www.campwoodsw.com/sourcemonitor.html)
  * Binaries --> should be able to build with MsBuild, hence all tasks need to be available
- * Moma
+ * [Moma](http://www.mono-project.com/docs/tools+libraries/tools/moma/)
  * FxCop
- * Sandcastle for documentation
+ * [Sandcastle](https://github.com/EWSoftware/SHFB) for documentation
 * All binaries are dropped in a specific directory (`workspace/build/bin`) at the end of the compilation process.
 
 
@@ -147,11 +227,13 @@ Further the `nBuildKit.MsBuild` package makes the following assumptions:
 
 ### Installation
 * Import the NuGet package as part of the project. Note that it does not need to be imported by a .NET project file as it does not add anything to the projects. Having a packages.config file at the root directory of the repository with the import line for nBuildKit.MsBuild package will work fine.
-* From the releases page download the latest nbuildkit.msbuild.samples.zip archive and extract the `settings.props`, `build.msbuild` and `deploy.msbuild` from the ZIP archive and place them in the root directory of the repository.
+* From the releases page download the latest nbuildkit.msbuild.samples.zip archive and extract the `settings.props` and `nbuildkit.msbuild` from the ZIP archive and place them in the root directory of the repository.
 * Update the `settings.props` file so that it matches your repository and environment. Some examples of updating this file can be found below.
-* Start the build by calling `MsBuild` on the `build.msbuild` file. 
+* Start the build by calling
 
-During the build process the `build.msbuild` script will first restore any project level NuGet packages, i.e. NuGet packages that are in the `packages.config` file that exists at the root of the workspace. Once that is done the `build.msbuild` file will call the build scripts provided by `nBuildKit.MsBuild`.
+    msbuild nbuildkit.msbuild /t:build  
+
+During the build process the `nbuildkit.msbuild` script will first restore any project level NuGet packages, i.e. NuGet packages that are in the `packages.config` file that exists at the root of the workspace. Once that is done the `build.msbuild` file will call the build scripts provided by `nBuildKit`.
 
 ### Configuration
 
