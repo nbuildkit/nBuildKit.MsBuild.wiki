@@ -1,4 +1,8 @@
-nBuildKit.MsBuild can be used by importing the NuGet package in the global `packages.config`, adding a `settings.props` and a `nbuildkit.msbuild`. Update the settings file and you should be able to build your solution and get a complete build out of it.
+nBuildKit.MsBuild can be used by importing the NuGet package in the global `packages.config`, adding a `settings.props` and a `nbuildkit.msbuild`. In order to get these files you can either:
+* Grab the files from the [samples directory](https://github.com/pvandervelde/nBuildKit/tree/master/src/msbuild/samples) in the nBuildKit repository
+* Grab the `nBuildKit.msbuild` script, place it in the project directory, rename it suitably, and execute the following command line `msbuild myproject.msbuild /t:init /p:ProductName=MyProduct /p:CompanyName=MyName`. This will download the required files and configure an initial version of the `settings.props` file.
+
+Update the settings file and you should be able to build your solution and get a complete build out of it.
 
 
 ## Workspace layout
@@ -16,8 +20,8 @@ In other words `nBuildKit` expects at least either one of the following director
         |- nuget.config
         |- packages.config
         |- settings.props
-        
-where the `nuget.config` file points to a `repositorypath`, or the following situation 
+
+where the `nuget.config` file points to a `repositorypath`, or the following situation
 
     [D] workspace
         |
@@ -35,7 +39,7 @@ By default nBuildKit expects that the workspace is layed out as follows:
         |      |- [D] deploy
         |      |- [D] logs
         |      |- [D] temp
-        |- [D] packages 
+        |- [D] packages
         |- [D] src
         |- [D] templates
         |- nbuildkit.msbuild
@@ -55,8 +59,19 @@ Where:
 
 Note that all these locations, other than the location of the `settings.props` file, which has to be in the 'root' of the workspace, may be changed by specifying where they are located in the `settings.props` file.
 
+## Updating the settings file
+Once a basic version of the `settings.props` file is available in the workspace directory you may want to configure it so that it fits your specific case better. The `settings.props` file contains the following sections:
 
-## Available build steps
+* __Global settings__ - Contains the properties and collections that apply to all parts of the build, test and deploy process. These are items such as product information, directory and file locations and the selected processes for getting version numbers and release notes.
+* __Build settings__ - Contains the properties and collections that apply to the build part of the process. These are items such as source code analysis with tools like CCM, compilation of source code, execution of unit tests, execution of static analysis through tools like FxCop, generation of API documentation through tools like Sandcastle and finally creating NuGet packages or ZIP archives. Note that any type of tests done in this part of the process should be assumed to be running in the same workspace and process environment as the compilation part of the build.
+* __Test settings__ - Contains the properties and collections that apply to the test part of the process. These are items such as automated regression or performance tests. Any tests executed during this stage of the process can be assumed to be executed in a different workspace and process space from the build steps, making this section more suitable for longer running tests.
+* __Deploy settings__ - Contains the properties and collections that apply to the deploy part of the process. These are items such as tagging the current VCS revision, pushing NuGet packages to a NuGet feed and copying files to a local or remote location.
+
+### Global settings
+
+### Build settings
+
+#### Available build steps
 The build part of `nBuildKit` can execute the following steps:
 
 * __Build / workspace preparation__
@@ -73,12 +88,15 @@ The build part of `nBuildKit` can execute the following steps:
 * __Analysis of binaries__
  * __MoMA__ - Analyzes the binaries with the [Mono Migration Analyzer](http://www.mono-project.com/MoMA).
  * __FxCop__ - Analyzes the binaries with FxCop.
-* __API documentation__ - Builds the API documentation with [Sandcastle](http://sandcastle.codeplex.com/) and [Sandcastle helpfile builder](http://shfb.codeplex.com/). 
+* __API documentation__ - Builds the API documentation with [Sandcastle](http://sandcastle.codeplex.com/) and [Sandcastle helpfile builder](http://shfb.codeplex.com/).
 * __Packing__
  * __NuGet__ - Creates the [NuGet](http://nuget.org/) packages.
  * __ZIP archives__ - Creates one or more ZIP archives.
 
-## Available test steps
+
+### Test settings
+
+#### Available test steps
 The test part of `nBuildKit` can execute the following steps:
 
 * __Build / workspace preparation__
@@ -89,7 +107,10 @@ The test part of `nBuildKit` can execute the following steps:
  * __Gather VCS information__ - Gathers information about the current branch. Currently only supported for GIT.
  * __Generate files__ - Generate one or more files based on a set of templates.
 
-## Available deploy steps
+
+### Deploy settings
+
+#### Available deploy steps
 The deploy part of `nBuildKit` can execute the following steps:
 
 * Tag current revision with the version number
@@ -100,13 +121,13 @@ The deploy part of `nBuildKit` can execute the following steps:
 * Push NuGet symbol packages to local symbol server (copy to directory) (nAnicitus approach)
 * Create release on GitHub (based on earlier tag) and push artifacts to release
 
-## Custom build steps
+### Custom build steps
 
 All sections allow custom build steps to be executed before and after the section. Custom build step must be a MsBuild script. Custom build steps can be inserted in the sequence by adding them in the desired location in the `BuildStepsToExecute`, `TestStepsToExecute` or `DeployStepsToExecute` item groups.
 
 ## Versions
 
-* Build scripts require a version. Using the [semantic version](semver.org) at all times. Normally provide `major.minor.patch`. Note that binaries are versioned according to the way they are set up. The build scripts do not change that. 
+* Build scripts require a version. Using the [semantic version](semver.org) at all times. Normally provide `major.minor.patch`. Note that binaries are versioned according to the way they are set up. The build scripts do not change that.
 * Version can be gotten from a custom MsBuild script that defines the major, minor, patch and build numbers, e.g.
 
         <Project xmlns='http://schemas.microsoft.com/developer/msbuild/2003'
@@ -182,10 +203,10 @@ All sections allow custom build steps to be executed before and after the sectio
             <PropertyGroup>
                 <!-- Get the build number from a CI server (e.g. Jenkins) -->
                 <BuildNumber>$(BUILD_NUMBER)</BuildNumber>
-                
+
                 <!-- If the build number doesn't exist then just set it to zero so that it has some kind of value -->
                 <BuildNumber Condition=" '$(BuildNumber)' == '' ">0</BuildNumber>
-                
+
                 <!-- The version numbers -->
                 <VersionMajor>1</VersionMajor>
                 <VersionMinor>2</VersionMinor>
@@ -201,7 +222,7 @@ All sections allow custom build steps to be executed before and after the sectio
 
 ## Requirements
 
-Further the `nBuildKit` package makes the following assumptions: 
+Further the `nBuildKit` package makes the following assumptions:
 
 * There is an installation of the command line version of NuGet available for use during the build process. This may be either be found via the PATH environment variable or may be found via the path value provided in the `settings.props` file.
 * Certain tasks cannot be skipped
@@ -231,7 +252,7 @@ Further the `nBuildKit` package makes the following assumptions:
 * Update the `settings.props` file so that it matches your repository and environment. Some examples of updating this file can be found below.
 * Start the build by calling
 
-    msbuild nbuildkit.msbuild /t:build  
+    msbuild nbuildkit.msbuild /t:build
 
 During the build process the `nbuildkit.msbuild` script will first restore any project level NuGet packages, i.e. NuGet packages that are in the `packages.config` file that exists at the root of the workspace. Once that is done the `build.msbuild` file will call the build scripts provided by `nBuildKit`.
 
